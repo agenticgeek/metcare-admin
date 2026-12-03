@@ -110,5 +110,9 @@
   "users.empty": "No users match. Clear the search or filters to see everyone.",
   "videos.card.count": "{{total}} videos",
   "videos.card.drafts_one": "{{count}} draft",
-  "videos.card.drafts_other": "{{count}} drafts"
+  "videos.card.drafts_other": "{{count}} drafts",
+  "login.welcome": "Welcome back",
+  "login.lead": "Sign in to the admin portal.",
+  "login.tagline": "Manage students, access rights and protocol videos.",
+  "login.showPassword": "Show password"
 }

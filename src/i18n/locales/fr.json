@@ -111,5 +111,9 @@
   "videos.card.count": "{{total}} vidéos",
   "videos.card.drafts_one": "{{count}} brouillon",
   "videos.card.drafts_other": "{{count}} brouillons",
-  "videos.card.drafts_many": "{{count}} brouillons"
+  "videos.card.drafts_many": "{{count}} brouillons",
+  "login.welcome": "Bon retour",
+  "login.lead": "Connectez-vous à l'espace administrateur.",
+  "login.tagline": "Gérez les élèves, les accès et les vidéos de protocoles.",
+  "login.showPassword": "Afficher le mot de passe"
 }
