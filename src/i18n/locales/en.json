@@ -90,7 +90,7 @@
   "videos.publish.summary": "{{published}} published, {{draft}} draft",
   "videos.publish.all": "Publish all",
   "videos.unpublish.all": "Unpublish all",
-  "videos.publish.desc": "Until the student platform checks access rights, every active student can open published videos.",
+  "videos.publish.desc": "Only students with access to this specialisation, or with WEEK, will be able to watch these videos.",
   "videos.unpublish.desc": "Students will immediately stop seeing these videos.",
   "bulk.folder": "Choose a folder",
   "bulk.files": "Choose files",

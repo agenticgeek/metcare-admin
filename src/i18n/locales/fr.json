@@ -90,7 +90,7 @@
   "videos.publish.summary": "{{published}} publiée(s), {{draft}} brouillon(s)",
   "videos.publish.all": "Tout publier",
   "videos.unpublish.all": "Tout dépublier",
-  "videos.publish.desc": "Tant que la plateforme élève ne vérifie pas les droits d'accès, tous les élèves actifs peuvent ouvrir les vidéos publiées.",
+  "videos.publish.desc": "Seuls les élèves ayant accès à cette spécialisation, ou à la WEEK, pourront voir ces vidéos.",
   "videos.unpublish.desc": "Les élèves ne verront plus ces vidéos immédiatement.",
   "bulk.folder": "Choisir un dossier",
   "bulk.files": "Choisir des fichiers",
