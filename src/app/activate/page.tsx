@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Loader2, CheckCircle2, AlertCircle, Eye, EyeOff, Lock } from 'lucide-react';
+import { BrandLogo } from '@/components/BrandLogo';
 
 function ActivateContent() {
   const searchParams = useSearchParams();
@@ -53,6 +54,7 @@ function ActivateContent() {
           'invalid_token': 'Ce lien est invalide.',
           'token_expired': 'Ce lien a expiré (validité 72h).',
           'token_replaced': 'Ce lien a été remplacé par un plus récent. Veuillez vérifier votre dernier email.',
+          'account_disabled': 'Ce compte est désactivé. Veuillez contacter l\'équipe MET Academy.',
           'already_active': 'Votre compte est déjà activé. Vous pouvez vous connecter.',
         };
         setErrorMessage(errors[data.error] || 'Une erreur est survenue lors de l\'activation.');
@@ -66,8 +68,9 @@ function ActivateContent() {
 
   if (status === 'error' && !token) {
     return (
-      <div className="min-h-screen bg-beige-skin/20 flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-2xl border border-card-border shadow-sm max-w-md w-full text-center">
+      <div className="min-h-screen flex flex-col gap-8 items-center justify-center p-4">
+      <BrandLogo className="h-7" />
+        <div className="glass-card p-8 rounded-3xl max-w-md w-full text-center">
           <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
           <h1 className="text-xl font-bold text-cherry-brown mb-2">Erreur d'activation</h1>
           <p className="text-muted-fg mb-6">Le jeton d'activation est manquant ou invalide.</p>
@@ -78,8 +81,9 @@ function ActivateContent() {
 
   if (status === 'success') {
     return (
-      <div className="min-h-screen bg-beige-skin/20 flex items-center justify-center p-4">
-        <div className="bg-white p-8 rounded-2xl border border-card-border shadow-sm max-w-md w-full text-center animate-scale-in">
+      <div className="min-h-screen flex flex-col gap-8 items-center justify-center p-4">
+      <BrandLogo className="h-7" />
+        <div className="glass-card p-8 rounded-3xl max-w-md w-full text-center animate-scale-in">
           <div className="w-16 h-16 bg-status-active/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="w-10 h-10 text-status-active" />
           </div>
@@ -91,7 +95,7 @@ function ActivateContent() {
           </p>
           <button
             onClick={() => window.location.href = 'https://metcare-frontend.vercel.app/sign-in'} // Placeholder for student portal
-            className="w-full py-3 bg-silver-blue text-white rounded-xl font-semibold hover:bg-silver-blue-hover transition-colors shadow-sm"
+            className="w-full py-3 bg-silver-blue text-white rounded-full font-semibold hover:bg-silver-blue-hover transition-colors shadow-sm"
           >
             Accéder à la formation
           </button>
@@ -101,8 +105,9 @@ function ActivateContent() {
   }
 
   return (
-    <div className="min-h-screen bg-beige-skin/20 flex items-center justify-center p-4">
-      <div className="bg-white p-8 rounded-3xl border border-card-border shadow-xl max-w-md w-full animate-fade-in">
+    <div className="min-h-screen flex flex-col gap-8 items-center justify-center p-4">
+      <BrandLogo className="h-7" />
+      <div className="glass-card p-8 rounded-3xl max-w-md w-full animate-fade-in">
         <div className="text-center mb-8">
           <div className="w-12 h-12 bg-silver-blue/10 rounded-xl flex items-center justify-center mx-auto mb-4">
             <Lock className="w-6 h-6 text-silver-blue" />
@@ -162,7 +167,7 @@ function ActivateContent() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3.5 bg-silver-blue text-white rounded-xl font-semibold hover:bg-silver-blue-hover transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full py-3.5 bg-silver-blue text-white rounded-full font-semibold hover:bg-silver-blue-hover transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
             style={{ fontFamily: 'Poppins, sans-serif' }}
           >
             {isSubmitting ? (
@@ -180,7 +185,7 @@ function ActivateContent() {
 export default function ActivatePage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-beige-skin/20 flex items-center justify-center">
+      <div className="min-h-screen flex flex-col gap-8 items-center justify-center">
         <Loader2 className="w-10 h-10 text-silver-blue animate-spin" />
       </div>
     }>

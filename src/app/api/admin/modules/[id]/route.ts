@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { getAdminSession } from '@/lib/auth';
 import { getThumbnailBucket, objectPathFromThumbnailPublicUrl } from '@/lib/storage-thumbnails';
 import { thumbnailUrlForAdminDisplay } from '@/lib/thumbnail-admin-url';
+import { isModuleType } from '@/lib/specialisations';
 
 export async function PATCH(
   request: Request,
@@ -19,12 +20,18 @@ export async function PATCH(
     const titleRaw = body.title;
     const orderRaw = body.order_index;
     const moduleTypeRaw = body.module_type;
+    const publishedRaw = body.is_published;
 
-    if (titleRaw === undefined && orderRaw === undefined && moduleTypeRaw === undefined) {
+    if (
+      titleRaw === undefined &&
+      orderRaw === undefined &&
+      moduleTypeRaw === undefined &&
+      publishedRaw === undefined
+    ) {
       return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
     }
 
-    const updates: { title?: string; order_index?: number; module_type?: string } = {};
+    const updates: { title?: string; order_index?: number; module_type?: string; is_published?: boolean } = {};
 
     if (titleRaw !== undefined) {
       if (typeof titleRaw !== 'string' || !titleRaw.trim()) {
@@ -37,25 +44,21 @@ export async function PATCH(
       if (!Number.isInteger(orderRaw)) {
         return NextResponse.json({ error: 'Order number must be an integer' }, { status: 400 });
       }
-
-      const { data: conflict } = await supabaseAdmin
-        .from('modules')
-        .select('id')
-        .eq('order_index', orderRaw)
-        .neq('id', id)
-        .maybeSingle();
-
-      if (conflict) {
-        return NextResponse.json({ error: 'order_duplicate' }, { status: 409 });
-      }
       updates.order_index = orderRaw;
     }
 
     if (moduleTypeRaw !== undefined) {
-      if (!['full-body', 'nurse-360'].includes(moduleTypeRaw)) {
+      if (!isModuleType(moduleTypeRaw)) {
         return NextResponse.json({ error: 'Invalid module_type' }, { status: 400 });
       }
       updates.module_type = moduleTypeRaw;
+    }
+
+    if (publishedRaw !== undefined) {
+      if (typeof publishedRaw !== 'boolean') {
+        return NextResponse.json({ error: 'Invalid is_published' }, { status: 400 });
+      }
+      updates.is_published = publishedRaw;
     }
 
     const { data: module, error: updateError } = await supabaseAdmin
@@ -68,6 +71,9 @@ export async function PATCH(
       .single();
 
     if (updateError) {
+      if (updateError.code === '23505') {
+        return NextResponse.json({ error: 'order_duplicate' }, { status: 409 });
+      }
       return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
 

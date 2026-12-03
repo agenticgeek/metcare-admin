@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getAdminSession } from '@/lib/auth';
+import { parseAccess } from '@/lib/specialisations';
 import crypto from 'crypto';
 
 export async function GET() {
@@ -12,14 +13,19 @@ export async function GET() {
 
     const { data: users, error } = await supabaseAdmin
       .from('users')
-      .select('id, full_name, email, status, created_at')
+      .select('id, full_name, email, status, created_at, user_access(access_type)')
       .order('created_at', { ascending: false });
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ users });
+    return NextResponse.json({
+      users: users.map(({ user_access, ...user }) => ({
+        ...user,
+        access: user_access.map((row) => row.access_type),
+      })),
+    });
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
@@ -32,7 +38,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { full_name, email } = await request.json();
+    const { full_name, email, access: accessRaw } = await request.json();
 
     // Validate: full_name (min 2 chars)
     if (!full_name || full_name.trim().length < 2) {
@@ -47,6 +53,14 @@ export async function POST(request: Request) {
     if (!email || !emailRegex.test(email.trim())) {
       return NextResponse.json(
         { error: 'Invalid email format', field: 'email' },
+        { status: 400 }
+      );
+    }
+
+    const access = parseAccess(accessRaw);
+    if (!access || access.length === 0) {
+      return NextResponse.json(
+        { error: 'Select at least one access right', field: 'access' },
         { status: 400 }
       );
     }
@@ -73,6 +87,16 @@ export async function POST(request: Request) {
         );
       }
       return NextResponse.json({ error: insertError.message }, { status: 500 });
+    }
+
+    const { error: accessError } = await supabaseAdmin
+      .from('user_access')
+      .insert(access.map((access_type) => ({ user_id: user.id, access_type })));
+
+    if (accessError) {
+      // Don't leave behind an account without the access the admin chose.
+      await supabaseAdmin.from('users').delete().eq('id', user.id);
+      return NextResponse.json({ error: accessError.message }, { status: 500 });
     }
 
     // Generate cryptographically random token
@@ -125,7 +149,7 @@ export async function POST(request: Request) {
       // Don't fail the user creation if email fails — log and continue
     }
 
-    return NextResponse.json({ user }, { status: 201 });
+    return NextResponse.json({ user: { ...user, access } }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }

@@ -35,7 +35,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
     <div className="fixed inset-0 z-[9999] overflow-y-auto">
       {/* Backdrop */}
       <div 
-        className="fixed inset-0 bg-black/50 backdrop-blur-md transition-opacity" 
+        className="fixed inset-0 bg-cherry-brown/40 backdrop-blur-sm transition-opacity" 
         onClick={onClose}
       />
       
@@ -43,7 +43,7 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
       <div className="flex min-h-full items-center justify-center p-4">
         {/* Modal Box */}
         <div 
-          className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-scale-in border border-card-border"
+          className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-scale-in border border-card-border"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -121,12 +121,12 @@ export function AlertDialog({
   return createPortal(
     <div className="fixed inset-0 z-[9999] overflow-y-auto">
       <div 
-        className="fixed inset-0 bg-black/50 backdrop-blur-md transition-opacity" 
+        className="fixed inset-0 bg-cherry-brown/40 backdrop-blur-sm transition-opacity" 
         onClick={onClose}
       />
       <div className="flex min-h-full items-center justify-center p-4">
         <div 
-          className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-scale-in border border-card-border"
+          className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-scale-in border border-card-border"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-6 py-6">
@@ -141,7 +141,7 @@ export function AlertDialog({
             <button
               onClick={onClose}
               disabled={isLoading}
-              className="px-4 py-2 text-sm font-semibold rounded-lg border border-input-border text-cherry-brown hover:bg-snow-white transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-sm font-semibold rounded-full border border-input-border text-cherry-brown hover:bg-snow-white transition-colors disabled:opacity-50"
               style={{ fontFamily: 'Poppins, sans-serif' }}
             >
               {cancelText}
@@ -150,7 +150,7 @@ export function AlertDialog({
               onClick={onConfirm}
               disabled={isLoading}
               className={`
-                px-4 py-2 text-sm font-semibold rounded-lg text-white transition-colors disabled:opacity-50
+                px-4 py-2 text-sm font-semibold rounded-full text-white transition-colors disabled:opacity-50
                 ${isDestructive
                   ? 'bg-destructive hover:bg-destructive-hover'
                   : 'bg-silver-blue hover:bg-silver-blue-hover'

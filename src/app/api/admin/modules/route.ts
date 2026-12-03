@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getAdminSession } from '@/lib/auth';
 import { thumbnailUrlForAdminDisplay } from '@/lib/thumbnail-admin-url';
+import { isModuleType, MODULE_TYPES } from '@/lib/specialisations';
 
 export async function GET() {
   try {
@@ -15,6 +16,7 @@ export async function GET() {
       .select(
         'id, order_index, title, description, video_id, duration_seconds, is_published, created_at, thumbnail_url, module_type'
       )
+      .in('module_type', [...MODULE_TYPES])
       .order('order_index', { ascending: true });
 
     if (error) {
@@ -42,7 +44,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { title, order_index, video_id, duration_seconds, module_type } = await request.json();
+    const { title, order_index, video_id, duration_seconds, module_type, is_published } = await request.json();
 
     // Validate required fields
     if (!title || title.trim().length === 0) {
@@ -57,25 +59,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Video ID is required' }, { status: 400 });
     }
 
-    if (!module_type || !['full-body', 'nurse-360'].includes(module_type)) {
-      return NextResponse.json({ error: 'Module type is required (full-body or nurse-360)' }, { status: 400 });
+    if (!isModuleType(module_type)) {
+      return NextResponse.json({ error: 'Valid module type is required' }, { status: 400 });
     }
 
-    // Check for duplicate order_index
-    const { data: existing } = await supabaseAdmin
-      .from('modules')
-      .select('id')
-      .eq('order_index', order_index)
-      .single();
-
-    if (existing) {
-      return NextResponse.json(
-        { error: 'order_duplicate' },
-        { status: 409 }
-      );
-    }
-
-    // Insert module
+    // Insert module. The database enforces unique numbering per specialisation.
+    // New videos are drafts unless the caller explicitly publishes them.
     const { data: module, error: insertError } = await supabaseAdmin
       .from('modules')
       .insert({
@@ -84,6 +73,7 @@ export async function POST(request: Request) {
         video_id,
         duration_seconds: duration_seconds || null,
         module_type,
+        is_published: is_published === true,
       })
       .select()
       .single();

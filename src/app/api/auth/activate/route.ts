@@ -32,6 +32,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'already_active' }, { status: 400 });
     }
 
+    // A leftover link must not undo an admin's decision to disable the account.
+    if (userData?.status !== 'pending') {
+      return NextResponse.json({ error: 'account_disabled' }, { status: 403 });
+    }
+
     if (tokenData.used) {
       return NextResponse.json({ error: 'token_replaced' }, { status: 400 });
     }

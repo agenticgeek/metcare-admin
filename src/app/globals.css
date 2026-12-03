@@ -14,8 +14,8 @@
   --background: #ECEBE9;
   --foreground: #2B1517;
   --card-bg: #ffffff;
-  --card-border: #DECDBB;
-  --input-border: #d1ccc7;
+  --card-border: rgba(43, 21, 23, 0.1);
+  --input-border: rgba(43, 21, 23, 0.16);
   --input-focus: #6A88A4;
   --muted: #9c9590;
   --muted-fg: #6b6460;
@@ -69,8 +69,13 @@
 /* ============================================================
    Base Styles
    ============================================================ */
+/* Same backdrop as the student academy (academy.css, .academy-auth-page) */
 body {
-  background: var(--background);
+  background:
+    radial-gradient(circle at 18% 12%, rgba(106, 136, 164, 0.14), transparent 24rem),
+    radial-gradient(circle at 84% 20%, rgba(222, 205, 187, 0.3), transparent 26rem),
+    linear-gradient(180deg, #fff 0%, #F7F6F3 60%, var(--background) 100%);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: 'Raleway', sans-serif;
   font-weight: 400;
@@ -82,6 +87,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: 'Poppins', sans-serif;
   font-weight: 700;
   color: var(--cherry-brown);
+  letter-spacing: -0.02em;
 }
 
 button, .btn {
@@ -188,4 +194,25 @@ input:focus, select:focus, textarea:focus {
 ::selection {
   background: var(--silver-blue);
   color: white;
+}
+
+/* ============================================================
+   Glass surfaces shared with the student academy
+   ============================================================ */
+.glass-card {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(43, 21, 23, 0.06);
+  box-shadow: 0 34px 90px rgba(43, 21, 23, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.glass-nav {
+  background: rgba(255, 255, 255, 0.82);
+  border-bottom: 1px solid rgba(43, 21, 23, 0.06);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--silver-blue);
+  outline-offset: 2px;
 }
