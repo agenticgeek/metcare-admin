@@ -25,6 +25,8 @@ i18n
 i18n.on('languageChanged', (lng: string) => {
   if (typeof window !== 'undefined') {
     localStorage.setItem(STORAGE_KEY, lng);
+    // Keep the page language right, so browsers do not offer to translate it.
+    document.documentElement.lang = lng;
   }
 });
 
