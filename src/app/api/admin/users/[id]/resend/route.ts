@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getAdminSession } from '@/lib/auth';
+import { notifyGhl } from '@/lib/ghl';
 import crypto from 'crypto';
 
 export async function POST(
@@ -84,6 +85,7 @@ export async function POST(
       console.error('Failed to resend activation email:', emailError);
     }
 
+    notifyGhl('invited', id);
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

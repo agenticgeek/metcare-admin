@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import bcrypt from 'bcryptjs';
+import { notifyGhl } from '@/lib/ghl';
 
 export async function POST(request: Request) {
   try {
@@ -67,6 +68,8 @@ export async function POST(request: Request) {
       .update({ used: true })
       .eq('token', token);
 
+    // This activation page is French only.
+    notifyGhl('accepted', tokenData.user_id, 'fr');
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Activation error:', error);

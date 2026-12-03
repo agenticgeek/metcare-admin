@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getAdminSession } from '@/lib/auth';
 import { parseAccess } from '@/lib/specialisations';
+import { notifyGhl } from '@/lib/ghl';
 import crypto from 'crypto';
 
 export async function GET() {
@@ -149,6 +150,7 @@ export async function POST(request: Request) {
       // Don't fail the user creation if email fails — log and continue
     }
 
+    notifyGhl('invited', user.id);
     return NextResponse.json({ user: { ...user, access } }, { status: 201 });
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
