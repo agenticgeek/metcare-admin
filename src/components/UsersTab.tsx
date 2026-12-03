@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UserPlus, RotateCcw, ShieldOff, Users, Loader2, TrashIcon, UserCheck, KeyRound } from 'lucide-react';
+import { UserPlus, RotateCcw, ShieldOff, Search, Loader2, TrashIcon, UserCheck, KeyRound } from 'lucide-react';
 import { Modal, AlertDialog } from './Modal';
 import { useToast } from './Toast';
 import { formatDate } from '@/lib/utils';
-import type { AccessType } from '@/lib/specialisations';
+import { ACCESS_TYPES, TYPE_COLOR, type AccessType } from '@/lib/specialisations';
 import { AccessPicker } from './AccessPicker';
 
 interface User {
@@ -16,6 +16,16 @@ interface User {
   status: 'pending' | 'active' | 'disabled';
   created_at: string;
   access: AccessType[];
+}
+
+/** Lets "emilie" find "Émilie". */
+function searchable(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
 }
 
 export function UsersTab() {
@@ -31,6 +41,11 @@ export function UsersTab() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [disabling, setDisabling] = useState(false);
   const [activating, setActivating] = useState(false);
+
+  // List filters
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<User['status'] | 'all'>('all');
+  const [accessFilter, setAccessFilter] = useState<AccessType | 'none' | 'all'>('all');
 
   // Form state
   const [formName, setFormName] = useState('');
@@ -242,6 +257,23 @@ export function UsersTab() {
     );
   };
 
+  const query = searchable(search.trim());
+  const visibleUsers = users.filter(
+    (u) =>
+      (statusFilter === 'all' || u.status === statusFilter) &&
+      (accessFilter === 'all' || (accessFilter === 'none' ? u.access.length === 0 : u.access.includes(accessFilter))) &&
+      (!query || searchable(u.full_name).includes(query) || searchable(u.email).includes(query))
+  );
+  const stats = [
+    { key: 'all' as const, label: t('users.stat.all'), value: users.length, color: 'var(--cherry-brown)' },
+    ...(['active', 'pending', 'disabled'] as const).map((key) => ({
+      key,
+      label: t(`users.stat.${key}`),
+      value: users.filter((u) => u.status === key).length,
+      color: `var(--status-${key})`,
+    })),
+  ];
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -254,14 +286,7 @@ export function UsersTab() {
     <div className="animate-fade-in">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-silver-blue/10 rounded-xl flex items-center justify-center">
-            <Users className="w-5 h-5 text-silver-blue" />
-          </div>
-          <h1 className="text-2xl font-bold text-cherry-brown" style={{ fontFamily: 'Poppins, sans-serif' }}>
-            {t('users.title')}
-          </h1>
-        </div>
+        <h1 className="text-3xl sm:text-4xl">{t('users.title')}</h1>
         <button
           id="btn-create-user"
           onClick={() => {
@@ -279,78 +304,95 @@ export function UsersTab() {
         </button>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-3xl border border-card-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full" id="users-table">
-            <thead>
-              <tr className="border-b border-beige-skin bg-snow-white/50">
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('users.col.name')}
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('users.col.email')}
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('users.col.status')}
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('users.col.created')}
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('users.col.access')}
-                </th>
-                <th className="px-4 py-4 text-right text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('users.col.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-beige-skin/50">
-              {users.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-muted-fg text-sm">
-                    {t('users.title')} — No users yet
-                  </td>
-                </tr>
-              ) : (
-                users.map((user, index) => (
-                  <tr
-                    key={user.id}
-                    className="hover:bg-snow-white/50 transition-colors"
-                    style={{ 
-                      animationDelay: `${index * 50}ms`, 
-                      animationName: 'fadeIn',
-                      animationDuration: '0.3s',
-                      animationTimingFunction: 'ease-out',
-                      animationFillMode: 'forwards'
-                    }}
+      {/* Overview: each figure also filters the list */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        {stats.map((stat) => (
+          <button
+            key={stat.key}
+            type="button"
+            aria-pressed={statusFilter === stat.key}
+            onClick={() => setStatusFilter(stat.key)}
+            className={`text-left px-5 py-4 rounded-3xl border bg-white transition-all hover:-translate-y-0.5 hover:shadow-md ${
+              statusFilter === stat.key ? 'border-silver-blue shadow-md' : 'border-card-border'
+            }`}
+          >
+            <span className="block text-3xl font-bold" style={{ color: stat.color }}>{stat.value}</span>
+            <span className="block mt-1 text-sm text-muted-fg">{stat.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Search and access filter */}
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <label className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-fg" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('users.search')}
+            aria-label={t('users.search')}
+            className="w-full pl-11 pr-4 py-3 rounded-full border border-input-border bg-white text-sm"
+          />
+        </label>
+        <select
+          value={accessFilter}
+          onChange={(e) => setAccessFilter(e.target.value as AccessType | 'none' | 'all')}
+          aria-label={t('users.col.access')}
+          className="max-w-full px-4 py-3 rounded-full border border-input-border bg-white text-sm text-cherry-brown"
+        >
+          <option value="all">{t('users.filter.allAccess')}</option>
+          {ACCESS_TYPES.map((type) => (
+            <option key={type} value={type}>{t(`type.${type}`)}</option>
+          ))}
+          <option value="none">{t('access.none')}</option>
+        </select>
+      </div>
+
+      {/* List */}
+      <ul id="users-table" className="bg-white rounded-3xl border border-card-border divide-y divide-card-border overflow-hidden">
+        {visibleUsers.length === 0 && (
+          <li className="px-6 py-14 text-center text-sm text-muted-fg">{t('users.empty')}</li>
+        )}
+        {visibleUsers.map((user) => {
+          const color = user.access[0] ? TYPE_COLOR[user.access[0]] : '#9c9590';
+          return (
+            <li
+              key={user.id}
+              className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-5 px-4 sm:px-6 py-4 hover:bg-snow-white/50 transition-colors"
+            >
+              <div className="flex items-center gap-4 min-w-0 lg:w-[28%]">
+                <span
+                  aria-hidden="true"
+                  className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-sm font-semibold font-heading"
+                  style={{ color, backgroundColor: `${color}1f` }}
+                >
+                  {initials(user.full_name)}
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold text-cherry-brown truncate">{user.full_name}</p>
+                  <p className="text-sm text-muted-fg truncate">{user.email}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3 lg:w-[190px] shrink-0">
+                {getStatusBadge(user.status)}
+                <span className="text-xs text-muted-fg">{formatDate(user.created_at)}</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5 flex-1">
+                {user.access.length === 0 && (
+                  <span className="text-xs font-semibold text-destructive">{t('access.none')}</span>
+                )}
+                {user.access.map((type) => (
+                  <span
+                    key={type}
+                    className="px-2.5 py-1 rounded-full text-xs font-semibold"
+                    style={{ color: TYPE_COLOR[type], backgroundColor: `${TYPE_COLOR[type]}1a` }}
                   >
-                    <td className="px-4 py-4 text-sm font-medium text-cherry-brown">
-                      {user.full_name}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-muted-fg">
-                      {user.email}
-                    </td>
-                    <td className="px-4 py-4">
-                      {getStatusBadge(user.status)}
-                    </td>
-                    <td className="px-4 py-4 text-sm text-muted-fg">
-                      {formatDate(user.created_at)}
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex flex-wrap gap-1 max-w-[240px]">
-                        {user.access.length === 0 && (
-                          <span className="text-xs text-destructive">{t('access.none')}</span>
-                        )}
-                        {user.access.map((type) => (
-                          <span key={type} className="px-2 py-0.5 rounded-full text-xs font-semibold bg-silver-blue/10 text-silver-blue">
-                            {t(`type.${type}`)}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    {t(`type.${type}`)}
+                  </span>
+                ))}
+              </div>
+                      <div className="flex flex-wrap items-center lg:justify-end gap-2">
                         <button
                           onClick={() => {
                             setEditAccess(user.access);
@@ -409,14 +451,10 @@ export function UsersTab() {
                           {t('users.action.delete')}
                         </button>
                       </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </li>
+          );
+        })}
+      </ul>
 
       {/* Create User Modal */}
       <Modal

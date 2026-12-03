@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Video, Trash2, Loader2, PlayCircle, ImageIcon, Pencil, Eye, EyeOff } from 'lucide-react';
+import { Trash2, Loader2, ImageIcon, ImageUp, Pencil, Eye, EyeOff } from 'lucide-react';
 import { AlertDialog, Modal } from './Modal';
 import { useToast } from './Toast';
 import { formatDuration } from '@/lib/utils';
-import { MODULE_TYPES, type ModuleType } from '@/lib/specialisations';
+import { MODULE_TYPES, TYPE_COLOR, type ModuleType } from '@/lib/specialisations';
 import { BulkUploader, type UploadedModule as Module } from './BulkUploader';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -256,14 +256,7 @@ export function VideosTab() {
   return (
     <div className="animate-fade-in space-y-8">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 bg-silver-blue/10 rounded-xl flex items-center justify-center">
-          <Video className="w-5 h-5 text-silver-blue" />
-        </div>
-        <h1 className="text-2xl font-bold text-cherry-brown" style={{ fontFamily: 'Poppins, sans-serif' }}>
-          {t('videos.title')}
-        </h1>
-      </div>
+      <h1 className="text-3xl sm:text-4xl">{t('videos.title')}</h1>
 
       <input
         ref={rowThumbnailInputRef}
@@ -274,24 +267,41 @@ export function VideosTab() {
       />
 
       {/* Specialisations */}
-      <div className="flex flex-wrap gap-2">
-        {MODULE_TYPES.map((type) => (
-          <button
-            key={type}
-            type="button"
-            // Switching would discard the upload list, which belongs to one specialisation.
-            disabled={uploaderBusy && type !== activeType}
-            title={uploaderBusy && type !== activeType ? t('bulk.locked') : undefined}
-            onClick={() => setActiveType(type)}
-            className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors disabled:opacity-40 ${
-              type === activeType
-                ? 'bg-silver-blue text-white border-silver-blue'
-                : 'bg-white text-cherry-brown border-input-border hover:bg-snow-white'
-            }`}
-          >
-            {t(`type.${type}`)} ({modules.filter((m) => m.module_type === type).length})
-          </button>
-        ))}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {MODULE_TYPES.map((type) => {
+          const items = modules.filter((m) => m.module_type === type);
+          const drafts = items.filter((m) => !m.is_published).length;
+          const cover = items.find((m) => m.thumbnail_url)?.thumbnail_url;
+          const selected = type === activeType;
+          return (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={selected}
+              // Switching would discard the upload list, which belongs to one specialisation.
+              disabled={uploaderBusy && !selected}
+              title={uploaderBusy && !selected ? t('bulk.locked') : undefined}
+              onClick={() => setActiveType(type)}
+              className={`relative h-40 overflow-hidden rounded-3xl text-left text-white transition-all disabled:opacity-40 ${
+                selected ? 'shadow-xl ring-2 ring-offset-4 ring-offset-white' : 'hover:-translate-y-0.5 hover:shadow-lg'
+              }`}
+              style={{ backgroundColor: TYPE_COLOR[type], '--tw-ring-color': TYPE_COLOR[type] } as React.CSSProperties}
+            >
+              {cover && (
+                // Covers are laid out photo left, text right: this crop keeps only the photo.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={cover} alt="" className="absolute right-0 top-0 h-full w-[86px] object-cover object-left" />
+              )}
+              <span className="relative flex h-full flex-col justify-end p-5 pr-[102px]">
+                <span className="text-lg leading-tight font-semibold">{t(`type.${type}`)}</span>
+                <span className="mt-1 text-sm font-medium text-white/90">
+                  {t('videos.card.count', { total: items.length })}
+                  {drafts > 0 && <span className="block">{t('videos.card.drafts', { count: drafts })}</span>}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <BulkUploader
@@ -330,142 +340,95 @@ export function VideosTab() {
         </div>
       )}
 
-      {/* Table */}
-      <div className="bg-white rounded-3xl border border-card-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-beige-skin bg-snow-white/50">
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider w-16 min-w-[80px]" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('videos.col.order')}
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider w-28 min-w-[140px]" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('videos.col.thumbnail')}
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider min-w-[200px]" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('videos.col.title')}
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider w-28 min-w-[110px]" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('videos.col.status')}
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider w-20 min-w-[80px]" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('videos.col.duration')}
-                </th>
-                <th className="px-4 py-4 text-right text-xs font-semibold text-muted-fg uppercase tracking-wider w-40 min-w-[180px]" style={{ fontFamily: 'Poppins, sans-serif' }}>
-                  {t('videos.col.actions')}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-beige-skin/50">
-              {visibleModules.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-muted-fg text-sm">
-                    {t('videos.empty')}
-                  </td>
-                </tr>
-              ) : (
-                visibleModules.map((module, index) => (
-                  <tr
-                    key={module.id}
-                    className="hover:bg-snow-white/50 transition-colors"
-                    style={{
-                      animationDelay: `${index * 50}ms`,
-                      animationName: 'fadeIn',
-                      animationDuration: '0.3s',
-                      animationTimingFunction: 'ease-out',
-                      animationFillMode: 'forwards'
-                    }}
-                  >
-                    <td className="px-4 py-4 text-sm font-medium text-cherry-brown">
+      {/* Gallery */}
+      {visibleModules.length === 0 ? (
+        <p className="py-14 text-center text-sm text-muted-fg">{t('videos.empty')}</p>
+      ) : (
+        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-5">
+          {visibleModules.map((module) => (
+            <li
+              key={module.id}
+              className="group flex flex-col overflow-hidden rounded-3xl border border-card-border bg-white transition-shadow hover:shadow-lg"
+            >
+              <div className="relative aspect-[7/5] bg-snow-white">
+                {module.thumbnail_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={module.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="h-full w-full flex items-center justify-center">
+                    <ImageIcon className="w-8 h-8 text-muted-fg/50" />
+                  </div>
+                )}
+                <span className="absolute left-3 bottom-3 px-2.5 py-1 rounded-full bg-black/65 text-xs font-semibold text-white">
+                  {formatDuration(module.duration_seconds)}
+                </span>
+                <button
+                  type="button"
+                  disabled={thumbnailUploadingId === module.id}
+                  onClick={() => openRowThumbnailPicker(module.id)}
+                  className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 text-xs font-semibold text-cherry-brown shadow-sm hover:bg-white disabled:opacity-60"
+                >
+                  {thumbnailUploadingId === module.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <ImageUp className="w-3.5 h-3.5" />
+                  )}
+                  {t(module.thumbnail_url ? 'videos.thumbnail.replace' : 'videos.thumbnail.upload')}
+                </button>
+              </div>
+              <div className="flex flex-1 flex-col gap-4 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span
+                      className="shrink-0 min-w-7 h-7 px-1.5 rounded-full flex items-center justify-center text-xs font-bold font-heading text-white"
+                      style={{ backgroundColor: TYPE_COLOR[activeType] }}
+                    >
                       {module.order_index}
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-3">
-                        {module.thumbnail_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={module.thumbnail_url}
-                            alt=""
-                            className="h-12 w-20 object-cover rounded-md border border-input-border bg-snow-white shadow-sm"
-                          />
-                        ) : (
-                          <div className="h-12 w-20 rounded-md border border-dashed border-input-border bg-snow-white flex items-center justify-center">
-                            <ImageIcon className="w-5 h-5 text-muted-fg/50" />
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          disabled={thumbnailUploadingId === module.id}
-                          onClick={() => openRowThumbnailPicker(module.id)}
-                          className="px-2 py-1 text-[10px] font-bold uppercase tracking-tight text-silver-blue bg-silver-blue/5 rounded hover:bg-silver-blue/10 transition-colors disabled:opacity-50 whitespace-nowrap"
-                          style={{ fontFamily: 'Poppins, sans-serif' }}
-                        >
-                          {thumbnailUploadingId === module.id ? (
-                            <Loader2 className="w-3 h-3 animate-spin inline" />
-                          ) : module.thumbnail_url ? (
-                            t('videos.thumbnail.replace')
-                          ) : (
-                            t('videos.thumbnail.upload')
-                          )}
-                        </button>
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 text-sm font-medium text-cherry-brown">
-                      <div className="flex items-center gap-2">
-                        <PlayCircle className="w-4 h-4 text-silver-blue shrink-0" />
-                        {module.title}
-                      </div>
-                    </td>
-                    <td className="px-4 py-4 text-sm">
-                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        module.is_published
-                          ? 'bg-status-active-bg text-status-active'
-                          : 'bg-status-pending-bg text-status-pending'
-                      }`}>
-                        {t(module.is_published ? 'videos.status.published' : 'videos.status.draft')}
-                      </span>
-                    </td>
-                    <td className="px-4 py-4 text-sm text-muted-fg">
-                      {formatDuration(module.duration_seconds)}
-                    </td>
-                    <td className="px-4 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                        <button
-                          type="button"
-                          disabled={togglingId === module.id}
-                          onClick={() => handleTogglePublished(module)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-cherry-brown bg-snow-white rounded-full hover:bg-beige-skin/40 transition-colors disabled:opacity-50"
-                        >
-                          {module.is_published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                          {t(module.is_published ? 'videos.action.unpublish' : 'videos.action.publish')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditModule(module)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-silver-blue bg-silver-blue/10 rounded-full hover:bg-silver-blue/15 transition-colors"
-                          style={{ fontFamily: 'Poppins, sans-serif' }}
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          {t('videos.action.edit')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(module)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-destructive bg-destructive-bg rounded-full hover:bg-red-100 transition-colors"
-                          style={{ fontFamily: 'Poppins, sans-serif' }}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          {t('videos.action.delete')}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                    </span>
+                    <h2 className="text-base leading-snug font-semibold pt-0.5">{module.title}</h2>
+                  </div>
+                  <span className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                    module.is_published
+                      ? 'bg-status-active-bg text-status-active'
+                      : 'bg-status-pending-bg text-status-pending'
+                  }`}>
+                    {t(module.is_published ? 'videos.status.published' : 'videos.status.draft')}
+                  </span>
+                </div>
+                <div className="mt-auto flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={togglingId === module.id}
+                    onClick={() => handleTogglePublished(module)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-cherry-brown bg-snow-white rounded-full hover:bg-beige-skin/40 transition-colors disabled:opacity-50"
+                  >
+                    {module.is_published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {t(module.is_published ? 'videos.action.unpublish' : 'videos.action.publish')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEditModule(module)}
+                    aria-label={`${t('videos.action.edit')} — ${module.title}`}
+                    title={t('videos.action.edit')}
+                    className="p-2.5 text-silver-blue bg-silver-blue/10 rounded-full hover:bg-silver-blue/20 transition-colors"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(module)}
+                    aria-label={`${t('videos.action.delete')} — ${module.title}`}
+                    title={t('videos.action.delete')}
+                    className="p-2.5 text-destructive bg-destructive-bg rounded-full hover:bg-red-100 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <Modal
         isOpen={!!editModule}
