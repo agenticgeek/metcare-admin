@@ -19,3 +19,12 @@ export function parseAccess(value: unknown): AccessType[] | null {
   const unique = [...new Set(value as AccessType[])];
   return unique.includes('week') ? ['week'] : unique;
 }
+
+/** Sampled from each protocol's own video covers, so the portal matches what students see. */
+export const TYPE_COLOR: Record<AccessType, string> = {
+  week: '#2B1517',
+  'full-body': '#8A6A4C',
+  'full-face': '#8E3B4A',
+  'scar-recovery': '#5F5858',
+  'lymphatic-preop': '#4F6D88',
+};

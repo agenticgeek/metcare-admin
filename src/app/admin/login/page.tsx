@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { SPECIALISATIONS, TYPE_COLOR } from '@/lib/specialisations';
 import { LanguageToggle } from '@/components/LanguageToggle';
 
 export default function LoginPage() {
@@ -51,7 +52,16 @@ export default function LoginPage() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4">
-      <div className="relative w-full max-w-[440px] glass-card rounded-3xl overflow-hidden animate-scale-in">
+      <div className="relative w-full max-w-[960px] grid md:grid-cols-2 glass-card rounded-3xl overflow-hidden animate-scale-in">
+        {/* The four specialisations, in their own colours */}
+        <div aria-hidden="true" className="hidden md:grid grid-rows-4 min-h-[520px]">
+          {SPECIALISATIONS.map((type) => (
+            <div key={type} className="flex items-end p-6" style={{ backgroundColor: TYPE_COLOR[type] }}>
+              <span className="font-heading text-xl font-semibold text-white" suppressHydrationWarning>{t(`type.${type}`)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="relative flex flex-col justify-center overflow-hidden">
         <div
           aria-hidden="true"
           className="absolute -top-36 -right-36 w-72 h-72 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(106,136,164,0.18),transparent_66%)]"
@@ -107,6 +117,7 @@ export default function LoginPage() {
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('login.submit')}
           </button>
         </form>
+        </div>
       </div>
       </main>
     </div>
