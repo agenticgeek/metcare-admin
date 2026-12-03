@@ -6,7 +6,7 @@ import { Trash2, Loader2, ImageIcon, ImageUp, Pencil, Eye, EyeOff } from 'lucide
 import { AlertDialog, Modal } from './Modal';
 import { useToast } from './Toast';
 import { formatDuration } from '@/lib/utils';
-import { MODULE_TYPES, TYPE_COLOR, type ModuleType } from '@/lib/specialisations';
+import { CARD_COVER_GESTURE, MODULE_TYPES, TYPE_COLOR, type ModuleType } from '@/lib/specialisations';
 import { BulkUploader, type UploadedModule as Module } from './BulkUploader';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -271,7 +271,10 @@ export function VideosTab() {
         {MODULE_TYPES.map((type) => {
           const items = modules.filter((m) => m.module_type === type);
           const drafts = items.filter((m) => !m.is_published).length;
-          const cover = items.find((m) => m.thumbnail_url)?.thumbnail_url;
+          const cover = (
+            items.find((m) => m.order_index === CARD_COVER_GESTURE[type] && m.thumbnail_url) ??
+            items.find((m) => m.thumbnail_url)
+          )?.thumbnail_url;
           const selected = type === activeType;
           return (
             <button

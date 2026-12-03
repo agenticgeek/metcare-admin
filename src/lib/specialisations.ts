@@ -28,3 +28,9 @@ export const TYPE_COLOR: Record<AccessType, string> = {
   'scar-recovery': '#5F5858',
   'lymphatic-preop': '#4F6D88',
 };
+
+/** Gesture whose cover represents a specialisation on its card; otherwise the first video with one.
+ * Keep in step with the student site (DashboardPage.tsx). */
+export const CARD_COVER_GESTURE: Partial<Record<ModuleType, number>> = {
+  'full-face': 10,
+};
