@@ -1,15 +1,17 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
+import { LANGUAGES } from '@/i18n';
 
 export function LanguageToggle() {
   const { i18n } = useTranslation();
 
   return (
     <div role="group" aria-label="Language" className="flex p-1 rounded-full border border-card-border bg-white/80">
-      {(['fr', 'en'] as const).map((lang) => (
+      {LANGUAGES.map((lang) => (
         <button
           key={lang}
+          lang={lang}
           type="button"
           aria-pressed={i18n.language === lang}
           onClick={() => i18n.changeLanguage(lang)}
