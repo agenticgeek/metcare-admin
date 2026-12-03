@@ -2,10 +2,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UserPlus, RotateCcw, ShieldOff, Users, Loader2, TrashIcon, UserCheck } from 'lucide-react';
+import { UserPlus, RotateCcw, ShieldOff, Users, Loader2, TrashIcon, UserCheck, KeyRound } from 'lucide-react';
 import { Modal, AlertDialog } from './Modal';
 import { useToast } from './Toast';
 import { formatDate } from '@/lib/utils';
+import type { AccessType } from '@/lib/specialisations';
+import { AccessPicker } from './AccessPicker';
 
 interface User {
   id: string;
@@ -13,6 +15,7 @@ interface User {
   email: string;
   status: 'pending' | 'active' | 'disabled';
   created_at: string;
+  access: AccessType[];
 }
 
 export function UsersTab() {
@@ -32,7 +35,11 @@ export function UsersTab() {
   // Form state
   const [formName, setFormName] = useState('');
   const [formEmail, setFormEmail] = useState('');
-  const [formErrors, setFormErrors] = useState<{ full_name?: string; email?: string }>({});
+  const [formErrors, setFormErrors] = useState<{ full_name?: string; email?: string; access?: string }>({});
+  const [formAccess, setFormAccess] = useState<AccessType[]>([]);
+  const [accessTarget, setAccessTarget] = useState<User | null>(null);
+  const [editAccess, setEditAccess] = useState<AccessType[]>([]);
+  const [savingAccess, setSavingAccess] = useState(false);
   const [creating, setCreating] = useState(false);
 
   const fetchUsers = useCallback(async () => {
@@ -41,12 +48,16 @@ export function UsersTab() {
       if (res.ok) {
         const data = await res.json();
         setUsers(data.users || []);
+      } else {
+        showToast(t('users.error.load'), 'error');
       }
     } catch (err) {
       console.error('Failed to fetch users:', err);
     } finally {
       setLoading(false);
     }
+    // Load once; a language switch must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -54,7 +65,7 @@ export function UsersTab() {
   }, [fetchUsers]);
 
   const handleCreate = async () => {
-    const errors: { full_name?: string; email?: string } = {};
+    const errors: { full_name?: string; email?: string; access?: string } = {};
 
     if (!formName.trim()) {
       errors.full_name = t('modal.error.required');
@@ -69,6 +80,8 @@ export function UsersTab() {
       errors.email = t('modal.error.email.invalid');
     }
 
+    if (formAccess.length === 0) errors.access = t('access.error.required');
+
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
       return;
@@ -81,7 +94,7 @@ export function UsersTab() {
       const res = await fetch('/api/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ full_name: formName.trim(), email: formEmail.trim() }),
+        body: JSON.stringify({ full_name: formName.trim(), email: formEmail.trim(), access: formAccess }),
       });
 
       if (res.status === 409) {
@@ -109,6 +122,27 @@ export function UsersTab() {
     } catch {
       showToast(t('toast.error.generic'), 'error');
       setCreating(false);
+    }
+  };
+
+  const handleSaveAccess = async () => {
+    if (!accessTarget) return;
+    setSavingAccess(true);
+    try {
+      const res = await fetch(`/api/admin/users/${accessTarget.id}/access`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ access: editAccess }),
+      });
+      if (!res.ok) throw new Error('access update failed');
+      const { access } = await res.json();
+      setUsers((prev) => prev.map((u) => (u.id === accessTarget.id ? { ...u, access } : u)));
+      setAccessTarget(null);
+      showToast(t('toast.access.updated'), 'success');
+    } catch {
+      showToast(t('toast.error.generic'), 'error');
+    } finally {
+      setSavingAccess(false);
     }
   };
 
@@ -201,7 +235,7 @@ export function UsersTab() {
     };
     const s = config[status as keyof typeof config] || config.disabled;
     return (
-      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${s.bg} ${s.text}`}>
+      <span className={`inline-flex items-center gap-1.5 px-3 py-1 whitespace-nowrap rounded-full text-xs font-semibold ${s.bg} ${s.text}`}>
         <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
         {s.label}
       </span>
@@ -219,7 +253,7 @@ export function UsersTab() {
   return (
     <div className="animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-silver-blue/10 rounded-xl flex items-center justify-center">
             <Users className="w-5 h-5 text-silver-blue" />
@@ -233,10 +267,11 @@ export function UsersTab() {
           onClick={() => {
             setFormName('');
             setFormEmail('');
+            setFormAccess([]);
             setFormErrors({});
             setIsCreateModalOpen(true);
           }}
-          className="flex items-center gap-2 px-4 py-2.5 bg-silver-blue text-white rounded-xl text-sm font-semibold hover:bg-silver-blue-hover transition-all duration-200 shadow-md hover:shadow-lg"
+          className="flex items-center gap-2 px-4 py-2.5 bg-silver-blue text-white rounded-full text-sm font-semibold hover:bg-silver-blue-hover transition-all duration-200 shadow-md hover:shadow-lg"
           style={{ fontFamily: 'Poppins, sans-serif' }}
         >
           <UserPlus className="w-4 h-4" />
@@ -245,24 +280,27 @@ export function UsersTab() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-card-border shadow-sm overflow-hidden">
+      <div className="bg-white rounded-3xl border border-card-border shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full" id="users-table">
             <thead>
               <tr className="border-b border-beige-skin bg-snow-white/50">
-                <th className="px-6 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
                   {t('users.col.name')}
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
                   {t('users.col.email')}
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
                   {t('users.col.status')}
                 </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
                   {t('users.col.created')}
                 </th>
-                <th className="px-6 py-4 text-right text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                <th className="px-4 py-4 text-left text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
+                  {t('users.col.access')}
+                </th>
+                <th className="px-4 py-4 text-right text-xs font-semibold text-muted-fg uppercase tracking-wider" style={{ fontFamily: 'Poppins, sans-serif' }}>
                   {t('users.col.actions')}
                 </th>
               </tr>
@@ -270,7 +308,7 @@ export function UsersTab() {
             <tbody className="divide-y divide-beige-skin/50">
               {users.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-muted-fg text-sm">
+                  <td colSpan={6} className="px-6 py-12 text-center text-muted-fg text-sm">
                     {t('users.title')} — No users yet
                   </td>
                 </tr>
@@ -287,26 +325,49 @@ export function UsersTab() {
                       animationFillMode: 'forwards'
                     }}
                   >
-                    <td className="px-6 py-4 text-sm font-medium text-cherry-brown">
+                    <td className="px-4 py-4 text-sm font-medium text-cherry-brown">
                       {user.full_name}
                     </td>
-                    <td className="px-6 py-4 text-sm text-muted-fg">
+                    <td className="px-4 py-4 text-sm text-muted-fg">
                       {user.email}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-4">
                       {getStatusBadge(user.status)}
                     </td>
-                    <td className="px-6 py-4 text-sm text-muted-fg">
+                    <td className="px-4 py-4 text-sm text-muted-fg">
                       {formatDate(user.created_at)}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-4 py-4">
+                      <div className="flex flex-wrap gap-1 max-w-[240px]">
+                        {user.access.length === 0 && (
+                          <span className="text-xs text-destructive">{t('access.none')}</span>
+                        )}
+                        {user.access.map((type) => (
+                          <span key={type} className="px-2 py-0.5 rounded-full text-xs font-semibold bg-silver-blue/10 text-silver-blue">
+                            {t(`type.${type}`)}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4 text-right">
                       <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => {
+                            setEditAccess(user.access);
+                            setAccessTarget(user);
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-silver-blue bg-silver-blue/10 rounded-full hover:bg-silver-blue/20 transition-colors"
+                          style={{ fontFamily: 'Poppins, sans-serif' }}
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                          {t('users.action.access')}
+                        </button>
                         {user.status === 'pending' && (
                           <button
                             id={`btn-resend-${user.id}`}
                             onClick={() => handleResend(user.id)}
                             disabled={resendingId === user.id}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-silver-blue bg-silver-blue/10 rounded-lg hover:bg-silver-blue/20 transition-colors disabled:opacity-50"
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-silver-blue bg-silver-blue/10 rounded-full hover:bg-silver-blue/20 transition-colors disabled:opacity-50"
                             style={{ fontFamily: 'Poppins, sans-serif' }}
                           >
                             {resendingId === user.id ? (
@@ -321,7 +382,7 @@ export function UsersTab() {
                           <button
                             id={`btn-disable-${user.id}`}
                             onClick={() => setDisableTarget(user)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-destructive bg-destructive-bg rounded-lg hover:bg-red-100 transition-colors"
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-destructive bg-destructive-bg rounded-full hover:bg-red-100 transition-colors"
                             style={{ fontFamily: 'Poppins, sans-serif' }}
                           >
                             <ShieldOff className="w-3.5 h-3.5" />
@@ -332,7 +393,7 @@ export function UsersTab() {
                           <button
                             id={`btn-activate-${user.id}`}
                             onClick={() => setActivateTarget(user)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-status-active bg-status-active-bg rounded-lg hover:bg-green-100 transition-colors"
+                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-status-active bg-status-active-bg rounded-full hover:bg-green-100 transition-colors"
                             style={{ fontFamily: 'Poppins, sans-serif' }}
                           >
                             <UserCheck className="w-3.5 h-3.5" />
@@ -341,7 +402,7 @@ export function UsersTab() {
                         )}
                         <button
                           onClick={() => setDeleteConfirmUser(user)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors"
+                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-destructive border border-destructive/30 rounded-full hover:bg-destructive-bg transition-colors"
                           style={{ fontFamily: 'Poppins, sans-serif' }}
                         >
                           <TrashIcon className="w-3.5 h-3.5" />
@@ -414,11 +475,20 @@ export function UsersTab() {
             )}
           </div>
 
+          {/* Access */}
+          <div>
+            <AccessPicker
+              value={formAccess}
+              onChange={(value) => { setFormAccess(value); setFormErrors((p) => ({ ...p, access: undefined })); }}
+            />
+            {formErrors.access && <p className="mt-1 text-xs text-destructive">{formErrors.access}</p>}
+          </div>
+
           {/* Actions */}
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               onClick={() => setIsCreateModalOpen(false)}
-              className="px-4 py-2 text-sm font-semibold rounded-lg border border-input-border text-cherry-brown hover:bg-snow-white transition-colors"
+              className="px-4 py-2 text-sm font-semibold rounded-full border border-input-border text-cherry-brown hover:bg-snow-white transition-colors"
               style={{ fontFamily: 'Poppins, sans-serif' }}
             >
               {t('modal.cancel')}
@@ -427,13 +497,41 @@ export function UsersTab() {
               id="btn-submit-create"
               onClick={handleCreate}
               disabled={creating}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg bg-silver-blue text-white hover:bg-silver-blue-hover transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full bg-silver-blue text-white hover:bg-silver-blue-hover transition-colors disabled:opacity-50"
               style={{ fontFamily: 'Poppins, sans-serif' }}
             >
               <span className="flex items-center gap-2">
                 {creating && <Loader2 className="w-4 h-4 animate-spin" />}
                 {t('modal.submit')}
               </span>
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Edit Access Modal */}
+      <Modal
+        isOpen={!!accessTarget}
+        onClose={() => setAccessTarget(null)}
+        title={`${t('users.col.access')} — ${accessTarget?.full_name ?? ''}`}
+      >
+        <div className="space-y-4">
+          <AccessPicker value={editAccess} onChange={setEditAccess} />
+          {editAccess.length === 0 && <p className="text-xs text-destructive">{t('access.warning.none')}</p>}
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              onClick={() => setAccessTarget(null)}
+              className="px-4 py-2 text-sm font-semibold rounded-full border border-input-border text-cherry-brown hover:bg-snow-white transition-colors"
+            >
+              {t('modal.cancel')}
+            </button>
+            <button
+              onClick={handleSaveAccess}
+              disabled={savingAccess}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full bg-silver-blue text-white hover:bg-silver-blue-hover transition-colors disabled:opacity-50"
+            >
+              {savingAccess && <Loader2 className="w-4 h-4 animate-spin" />}
+              {t('videos.edit.save')}
             </button>
           </div>
         </div>

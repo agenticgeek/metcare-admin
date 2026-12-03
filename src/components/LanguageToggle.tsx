@@ -4,31 +4,22 @@ import { useTranslation } from 'react-i18next';
 
 export function LanguageToggle() {
   const { i18n } = useTranslation();
-  const currentLang = i18n.language;
-
-  const toggleLang = () => {
-    const newLang = currentLang === 'fr' ? 'en' : 'fr';
-    i18n.changeLanguage(newLang);
-  };
 
   return (
-    <button
-      onClick={toggleLang}
-      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 hover:bg-white/10"
-      style={{ fontFamily: 'Poppins, sans-serif' }}
-      title={currentLang === 'fr' ? 'Switch to English' : 'Passer en français'}
-    >
-      <span
-        className={`transition-opacity ${currentLang === 'fr' ? 'opacity-100' : 'opacity-50'}`}
-      >
-        🇫🇷
-      </span>
-      <span className="text-white/60">/</span>
-      <span
-        className={`transition-opacity ${currentLang === 'en' ? 'opacity-100' : 'opacity-50'}`}
-      >
-        🇬🇧
-      </span>
-    </button>
+    <div role="group" aria-label="Language" className="flex p-1 rounded-full border border-card-border bg-white/80">
+      {(['fr', 'en'] as const).map((lang) => (
+        <button
+          key={lang}
+          type="button"
+          aria-pressed={i18n.language === lang}
+          onClick={() => i18n.changeLanguage(lang)}
+          className={`px-3 py-1.5 rounded-full text-xs uppercase tracking-wider transition-colors ${
+            i18n.language === lang ? 'bg-snow-white text-cherry-brown' : 'text-muted-fg hover:text-cherry-brown'
+          }`}
+        >
+          {lang}
+        </button>
+      ))}
+    </div>
   );
 }

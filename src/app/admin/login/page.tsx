@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
+import { BrandLogo } from '@/components/BrandLogo';
 import { LanguageToggle } from '@/components/LanguageToggle';
 
 export default function LoginPage() {
@@ -41,22 +42,30 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-      <div className="absolute top-4 right-4 bg-cherry-brown rounded-lg text-white">
-        <LanguageToggle />
-      </div>
-      
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-card-border overflow-hidden animate-scale-in">
-        <div className="bg-cherry-brown px-8 py-10 text-center">
-          <h1 className="text-3xl font-bold text-white font-heading tracking-wide mb-2">
-            METCARE
-          </h1>
-          <p className="text-white/80 font-heading text-sm" suppressHydrationWarning>
-            {t('login.title')}
-          </p>
+    <div className="min-h-screen flex flex-col">
+      <header className="glass-nav">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-20 flex items-center justify-between">
+          <BrandLogo className="h-5 sm:h-6" />
+          <LanguageToggle />
         </div>
-        
-        <form onSubmit={handleSubmit} className="px-8 py-8 space-y-6">
+      </header>
+
+      <main className="flex-1 flex items-center justify-center p-4">
+      <div className="relative w-full max-w-[440px] glass-card rounded-3xl overflow-hidden animate-scale-in">
+        <div
+          aria-hidden="true"
+          className="absolute -top-36 -right-36 w-72 h-72 rounded-full pointer-events-none bg-[radial-gradient(circle,rgba(106,136,164,0.18),transparent_66%)]"
+        />
+        <div className="relative px-8 sm:px-10 pt-10">
+          <p className="mb-3 text-xs font-semibold font-heading uppercase tracking-[0.14em] text-silver-blue">
+            MET Academy
+          </p>
+          <h1 className="text-3xl sm:text-4xl" suppressHydrationWarning>
+            {t('login.title')}
+          </h1>
+        </div>
+
+        <form onSubmit={handleSubmit} className="relative px-8 sm:px-10 py-8 space-y-5">
           {error && (
             <div className="p-3 bg-destructive-bg text-destructive rounded-lg text-sm font-medium text-center border border-red-200">
               {error}
@@ -92,13 +101,14 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 px-4 bg-silver-blue text-white rounded-xl font-bold hover:bg-silver-blue-hover transition-colors flex items-center justify-center disabled:opacity-70 mt-4"
+            className="w-full py-3 px-4 bg-silver-blue text-white rounded-full font-bold shadow-lg shadow-silver-blue/20 hover:bg-silver-blue-hover transition-colors flex items-center justify-center disabled:opacity-70 mt-4"
             style={{ fontFamily: 'Poppins, sans-serif' }}
           >
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('login.submit')}
           </button>
         </form>
       </div>
+      </main>
     </div>
   );
 }
